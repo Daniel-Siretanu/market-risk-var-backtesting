@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.egg-info/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Environments
+.venv/
+.conda/
+
+# Data: downloaded, never committed
+data/raw/*
+data/processed/*
+!data/*/.gitkeep
+
+# macOS
+.DS_Store
