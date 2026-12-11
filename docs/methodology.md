@@ -19,8 +19,8 @@ This project estimates both numbers for a multi-asset portfolio in three ways: f
 | Notebook | What it does | Section |
 |---|---|---|
 | [1_data](../notebooks/1_data.ipynb) | downloads and checks the prices | 2 |
-| [2_returns](../notebooks/2_returns.ipynb) | turns prices into daily profit and loss | 3 |
-| 3_historical | VaR and ES from history | 4, 5 |
+| [2_returns](../notebooks/2_returns.ipynb) | turns prices into daily profit and loss, and checks how risk changes over time and how heavy the tails are | 3 |
+| [3_historical](../notebooks/3_historical.ipynb) | VaR and ES from history | 4, 5 |
 | 4_parametric | VaR and ES from a formula | 6 |
 | 5_monte_carlo | VaR and ES from simulation | 7 |
 | 6_backtest | tests each method on past data | 8 |
@@ -139,7 +139,81 @@ A normal distribution has $\kappa = 0$. The portfolio has $\kappa = 7.2$, which 
 
 ## 4. Value at Risk and Expected Shortfall
 
+It is easier to work with losses than with profit and loss, so a loss is written as a positive number:
+
+$$
+L_t = -\mathrm{P\&L}_t
+$$
+
+**Value at Risk (VaR)** at confidence level $\alpha = 99\%$ is the loss that is exceeded on only 1% of days:
+
+$$
+P(L > \mathrm{VaR}_\alpha) = 1 - \alpha
+$$
+
+On 99 days out of 100, the portfolio loses less than the VaR or makes money. VaR is not the typical loss, and it is not the largest possible loss: it marks where the worst 1% of days begins.
+
+**Expected Shortfall (ES)** is the average loss on the days when VaR is exceeded:
+
+$$
+\mathrm{ES}_\alpha = E \left[ L \mid L > \mathrm{VaR}_\alpha \right]
+$$
+
+VaR says where the worst days begin, and ES says how bad they are on average. Two portfolios can have the same VaR but very different losses beyond it, which only ES shows. For this reason the newer Basel rules use ES to set capital, while VaR is still used for backtesting.
+
+Sections 5 to 7 estimate both numbers in three ways. Section 8 tests the VaR estimates.
+
+---
+
 ## 5. Historical simulation
+
+Section 5 is done in [3_historical](../notebooks/3_historical.ipynb).
+
+Historical simulation makes no assumption about the distribution. It takes the losses that actually happened, sorts them, and reads off the VaR and ES.
+
+### 5.1 Using all days
+
+Using all 4,252 days, the 99% VaR is the loss that 99% of days stay below, and the ES is the average of the losses beyond it.
+
+| | Value |
+|---|---|
+| 99% VaR | $14,390 |
+| 99% ES | $19,983 |
+| Days with a loss above the VaR | 43 of 4,252 (1%) |
+
+The ES is 1.39 times the VaR. Under a normal distribution it would be about 1.15 times at 99%. The larger gap comes from the fat tails of Section 3.4: once a loss passes the VaR, it tends to go much further than a normal distribution expects.
+
+### 5.2 Over time
+
+The numbers in 5.1 use every day, including days that came after each loss. A risk manager on a given day only knows the past. So each day $t$, VaR and ES are computed from the losses of the previous $n$ trading days only:
+
+$$
+\mathrm{VaR}_t = 99\% \text{ quantile of } \{ L_{t-n}, \dots, L_{t-1} \}
+$$
+
+$$
+\mathrm{ES}_t = \text{average of the losses in that window that exceed } \mathrm{VaR}_t
+$$
+
+The next day, the window moves forward by one: the oldest day drops out and the newest comes in. Day $t$ is never in its own window, so its loss can be compared fairly with the VaR set the day before.
+
+Regulators require at least one year of history. We use $n = 500$, two years, and compare it with $n = 250$, one year. The window sets how many days decide the VaR: at 99%, about five days with 500, and only two or three with 250. With 500 days, the first estimate is available in early 2012, which leaves 3,752 days.
+
+| | 500-day window | 250-day window |
+|---|---|---|
+| Days with an estimate | 3,752 | 4,002 |
+| Days with a loss above the ES | 23 | 30 |
+| ES just before March 2020 | about $13,000 | about $7,500 |
+| ES after March 2020 | about $33,000 | about $39,500 |
+| How long the jump lasts | two years | one year |
+
+Both versions show the same pattern. The ES was low just before March 2020, after two calm years, and only rose once the crash was in the window. It then stayed high for exactly as long as the window, and dropped suddenly when the crash left it, whatever the market was doing. With 250 days the reaction is stronger and shorter, and the ES falls lower in calm periods, so more losses end up above it.
+
+The 500-day VaR and ES are kept for the backtest in Section 8.
+
+### 5.3 Strengths and weaknesses
+
+Historical simulation is simple, needs no assumption about the distribution, and keeps the real fat tails and the real links between the assets. Its weakness is timing: it only reacts to a crash once the crash is in its window, and it drops the crash again when the window moves past it.
 
 ## 6. Parametric VaR
 
