@@ -12,7 +12,7 @@ This document explains how the risk measures are built and tested.
 
 A company or investor that holds a portfolio of stocks, bonds, gold and currencies needs to know how much it could lose on a bad day. The usual answer is two numbers. Value at Risk (VaR) is a loss that is exceeded on only 1 day in 100. Expected Shortfall (ES) is the average loss on those worst days.
 
-This project estimates both numbers for a multi-asset portfolio in three ways: from history, from a formula, and from simulation. It then tests each estimate on 16 years of real market data, to see how often it was wrong and when. Most failures happen in a crisis, which is exactly when the estimate matters most.
+This project estimates both numbers for a multi-asset portfolio in three ways: from history, from a formula, and from simulation. It then tests each estimate on nearly 17 years of real market data, to see how often it was wrong and when. Most failures happen in a crisis, which is exactly when the estimate matters most.
 
 ### 1.1 How the work is organised
 
@@ -22,7 +22,7 @@ This project estimates both numbers for a multi-asset portfolio in three ways: f
 | [2_returns](../notebooks/2_returns.ipynb) | turns prices into daily profit and loss, and checks how risk changes over time and how heavy the tails are | 3 |
 | [3_historical](../notebooks/3_historical.ipynb) | VaR and ES from history | 4, 5 |
 | [4_parametric](../notebooks/4_parametric.ipynb) | VaR and ES from a formula | 6 |
-| 5_monte_carlo | VaR and ES from simulation | 7 |
+| [5_monte_carlo](../notebooks/5_monte_carlo.ipynb) | VaR and ES from simulation, and a model where volatility changes | 7 |
 | 6_backtest | tests each method on past data | 8 |
 | 7_stress | losses in past crises | 9 |
 | 8_weights | compares different portfolio mixes | 10 |
@@ -35,14 +35,14 @@ Section 2 is done in [1_data](../notebooks/1_data.ipynb).
 
 ### 2.1 The portfolio
 
-The investor holds $1 million, split across four assets. Each covers a different kind of market risk.
+The investor holds \$1 million, split across four assets. Each covers a different kind of market risk.
 
 | Asset | Ticker | Risk | Share | Amount |
 |---|---|---|---|---|
-| US stocks | SPY | equity | 40% | $400,000 |
-| US long-term Treasuries | TLT | interest rates | 30% | $300,000 |
-| Gold | GLD | commodity | 20% | $200,000 |
-| Euro | FXE | currency | 10% | $100,000 |
+| US stocks | SPY | equity | 40% | \$400,000 |
+| US long-term Treasuries | TLT | interest rates | 30% | \$300,000 |
+| Gold | GLD | commodity | 20% | \$200,000 |
+| Euro | FXE | currency | 10% | \$100,000 |
 
 Each asset is held through a fund that trades on the New York exchange. SPY follows the S&P 500 index, TLT holds US government bonds with more than 20 years left to run, GLD holds physical gold, and FXE holds euros.
 
@@ -96,12 +96,12 @@ The weights are kept fixed every day. This answers the question a risk manager a
 
 | | Daily profit and loss |
 |---|---|
-| Average | $326 |
-| Standard deviation | $5,486 |
-| Worst day | −$45,159 (12 March 2020) |
-| Best day | +$51,023 (9 April 2025) |
+| Average | \$326 |
+| Standard deviation | \$5,486 |
+| Worst day | −\$45,159 (12 March 2020) |
+| Best day | +\$51,023 (9 April 2025) |
 
-Four of the five worst days fall in March 2020. Added up, the daily gains come to about $1.4 million since 2010. The largest fall was in 2022, when stocks and bonds dropped together.
+Four of the five worst days fall in March 2020. Added up, the daily gains come to about \$1.4 million since 2010. The largest fall was in 2022, when stocks and bonds dropped together.
 
 ### 3.3 Risk changes over time
 
@@ -113,7 +113,7 @@ $$
 
 where $\overline{\mathrm{P\&L}}_t$ is the average over the same days. The sum is divided by $n - 1$ rather than $n$ to correct a small bias: the average comes from the same days, so the differences from it are slightly too small.
 
-The typical daily move ranges from about $2,000 in calm months to $23,000 in March 2020. Turbulent days come in groups: periods of high volatility last for weeks or months, rising quickly and falling slowly. This is called volatility clustering.
+The typical daily move ranges from about \$2,000 in calm months to \$23,000 in March 2020. Turbulent days come in groups: periods of high volatility last for weeks or months, rising quickly and falling slowly. This is called volatility clustering.
 
 ### 3.4 Fat tails
 
@@ -177,8 +177,8 @@ Using all 4,252 days, the 99% VaR is the loss that 99% of days stay below, and t
 
 | | Value |
 |---|---|
-| 99% VaR | $14,390 |
-| 99% ES | $19,983 |
+| 99% VaR | \$14,390 |
+| 99% ES | \$19,983 |
 | Days with a loss above the VaR | 43 of 4,252 (1%) |
 
 The ES is 1.39 times the VaR. Under a normal distribution it would be about 1.15 times at 99%. The larger gap comes from the fat tails of Section 3.4: once a loss passes the VaR, it tends to go much further than a normal distribution expects.
@@ -203,8 +203,8 @@ Regulators require at least one year of history. We use $n = 500$, two years, an
 |---|---|---|
 | Days with an estimate | 3,752 | 4,002 |
 | Days with a loss above the ES | 23 | 30 |
-| ES just before March 2020 | about $13,000 | about $7,500 |
-| ES after March 2020 | about $33,000 | about $39,500 |
+| ES just before March 2020 | about \$13,000 | about \$7,500 |
+| ES after March 2020 | about \$33,000 | about \$39,500 |
 | How long the jump lasts | two years | one year |
 
 Both versions show the same pattern. The ES was low just before March 2020, after two calm years, and only rose once the crash was in the window. It then stayed high for exactly as long as the window, and dropped suddenly when the crash left it, whatever the market was doing. With 250 days the reaction is stronger and shorter, and the ES falls lower in calm periods, so more losses end up above it.
@@ -214,6 +214,8 @@ The 500-day VaR and ES are kept for the backtest in Section 8.
 ### 5.3 Strengths and weaknesses
 
 Historical simulation is simple, needs no assumption about the distribution, and keeps the real fat tails and the real links between the assets. Its weakness is timing: it only reacts to a crash once the crash is in its window, and it drops the crash again when the window moves past it.
+
+---
 
 ## 6. Parametric VaR
 
@@ -271,7 +273,7 @@ $$
 \sigma_p = V \sqrt{w^\top \Sigma \, w}
 $$
 
-This is the standard deviation of the profit and loss, computed from its parts. Since each day's profit and loss is built from the returns with the same weights, it must agree exactly with the standard deviation computed directly in Section 3.2. Both give $5,486.
+This is the standard deviation of the profit and loss, computed from its parts. Since each day's profit and loss is built from the returns with the same weights, it must agree exactly with the standard deviation computed directly in Section 3.2. Both give \$5,486.
 
 ### 6.2 VaR and ES under a normal distribution
 
@@ -329,11 +331,11 @@ From Section 3.2, the average daily loss is $\mu = -\$326$ (the portfolio gains 
 
 | | Normal | Historical (Section 5.1) |
 |---|---|---|
-| 99% VaR | $12,437 | $14,390 |
-| 99% ES | $14,296 | $19,983 |
+| 99% VaR | \$12,437 | \$14,390 |
+| 99% ES | \$14,296 | \$19,983 |
 | Days with a loss above the VaR | 78 | 43 |
 
-The normal VaR is crossed on 78 days, nearly twice the 43 that 1% of the days would give. The ES is about $5,700 lower than the historical one. The formulas are exact for a normal distribution; the problem is the assumption itself. Section 3.4 showed that the daily losses have fat tails, and a normal distribution does not.
+The normal VaR is crossed on 78 days, nearly twice the 43 that 1% of the days would give. The ES is about \$5,700 lower than the historical one. The formulas are exact for a normal distribution; the problem is the assumption itself. Section 3.4 showed that the daily losses have fat tails, and a normal distribution does not.
 
 ### 6.4 VaR and ES under a Student-t distribution
 
@@ -359,7 +361,13 @@ $$
 L = m + s \, T, \qquad T \sim t_\nu
 $$
 
-Here $s$ is a scale, not the standard deviation. The variance of $T$ is $\nu / (\nu - 2)$ for $\nu > 2$, so the standard deviation of the loss is
+Here $s$ is a scale, not the standard deviation. For $\nu > 2$, the variance of $T$ is
+
+$$
+\mathrm{Var}(T) = \frac{\nu}{\nu - 2}
+$$
+
+so the standard deviation of the loss is
 
 $$
 \sigma = s \sqrt{\frac{\nu}{\nu - 2}}
@@ -393,17 +401,35 @@ where $\bar x$ is the average.
 
 For the profit and loss itself, $\rho = -0.02$. A correlation runs from −1 to 1, and a value this close to 0 means there is no link: a gain today says nothing about whether tomorrow brings a gain or a loss.
 
-For the squared profit and loss, which measures the size of a move whatever its direction, $\rho = 0.17$. The link is weak: today's move explains only about 3% ($0.17^2$) of the variation in the size of tomorrow's move. Over 4,252 days, however, it is far beyond chance: a large move today makes a large move tomorrow somewhat more likely. Repeated day after day, this keeps turbulent periods going for weeks, as Section 3.3 showed.
+For the squared profit and loss, which measures the size of a move whatever its direction, $\rho = 0.17$. The link is weak: today's move explains only about
+
+$$
+\rho^2 = 0.17^2 \approx 3\%
+$$
+
+of the variation in the size of tomorrow's move. Over 4,252 days, however, it is far beyond chance: a large move today makes a large move tomorrow somewhat more likely. Repeated day after day, this keeps turbulent periods going for weeks, as Section 3.3 showed.
 
 The fitted distribution, by contrast, is the same for every day: it gives one VaR, whether the market is calm or in a crisis. Since the risk on a given day depends on the days just before it, a single fitted distribution misses part of the picture. Section 7 lets the volatility change from day to day.
 
-**VaR.** The argument is the same as for the normal. A loss above the VaR is the same as $T$ above $(\mathrm{VaR}_\alpha - m)/s$, which must happen with probability $1 - \alpha$. Writing $t_{\nu,\alpha}$ for the point that $T$ exceeds with probability $1 - \alpha$,
+**VaR.** The argument is the same as for the normal. Since $L = m + s \, T$, a loss above the VaR is the same as $T$ above $(\mathrm{VaR}_\alpha - m)/s$, and this must happen with probability $1 - \alpha$:
+
+$$
+P(L > \mathrm{VaR}_\alpha) = P \left( T > \frac{\mathrm{VaR}_\alpha - m}{s} \right) = 1 - \alpha
+$$
+
+The number on the right of $T >$ is therefore the point $t_{\nu,\alpha}$ that the standard t exceeds with probability $1 - \alpha$. Writing $F_\nu$ for the cumulative distribution of the standard t, the probability of being below a given value,
+
+$$
+P(T > t_{\nu,\alpha}) = 1 - F_\nu(t_{\nu,\alpha}) = 1 - \alpha \quad \Longrightarrow \quad t_{\nu,\alpha} = F_\nu^{-1}(\alpha)
+$$
+
+As for the normal, only large losses matter, so all of the $1 - \alpha$ lies in one tail: for $\alpha = 99\%$, the top 1% of the t. Solving for the VaR:
 
 $$
 \mathrm{VaR}_\alpha = m + t_{\nu,\alpha} \, s
 $$
 
-For the normal this point was 2.33. For the t it depends on $\nu$ and has no simple formula, so it is computed numerically from the t distribution. With few degrees of freedom it is larger than 2.33, because more of the probability lies far out.
+For the normal this point was 2.33. For the t it depends on $\nu$ and has no simple formula, so it is computed numerically from the t distribution. With few degrees of freedom it is larger than 2.33: the same 1% of probability lies further out, because the tails are fatter.
 
 **ES.** As for the normal, the ES is the centre plus the scale times the average of $T$ in its top tail:
 
@@ -451,20 +477,276 @@ This is the normal ES with one extra factor, $(\nu + t_{\nu,\alpha}^2)/(\nu - 1)
 
 ### 6.5 Results
 
-The fitted Student-t has $\nu = 4.0$ degrees of freedom, which means much fatter tails than the normal. 
+The fitted Student-t has $\nu = 4.0$ degrees of freedom, which means much fatter tails than the normal. Its 99% point is 3.75: for the standard t with 4 degrees of freedom, 1% of the probability lies above 3.75. This is in units of the scale $s$, which for $\nu = 4$ is the standard deviation divided by $\sqrt{2}$. In standard deviations, the t's VaR lies
+
+$$
+\frac{3.75}{\sqrt{2}} \approx 2.65
+$$
+
+above the centre, against 2.33 for the normal: the fat tails push it further out.
 
 | | Historical (Section 5.1) | Normal | Student-t |
 |---|---|---|---|
-| 99% VaR | $14,390 | $12,437 | $14,158 |
-| 99% ES | $19,983 | $14,296 | $19,909 |
+| 99% VaR | \$14,390 | \$12,437 | \$14,158 |
+| 99% ES | \$19,983 | \$14,296 | \$19,909 |
 | Days with a loss above the VaR | 43 | 78 | 46 |
 
 The Student-t brings the VaR and ES close to the historical values, and its VaR is crossed on 46 days, close to the 43 that 1% of the days would give. One extra parameter, which sets how fat the tails are, is enough to fix most of what the normal gets wrong.
 
 All three are fitted to the same 4,252 days they are compared on, so this only shows that the t describes the past losses well. Whether it predicts losses it has not seen is tested in Section 8, where each method only uses the days before.
 
+---
 
 ## 7. Monte Carlo VaR
+
+Section 7 is done in [5_monte_carlo](../notebooks/5_monte_carlo.ipynb).
+
+Monte Carlo simulation invents many possible next days from a model and reads the VaR and ES off the simulated losses, just as historical simulation does with the real ones. Any model that can be simulated works, even one with no formula for the VaR. We first check the method on the normal model of Section 6, where the answer is known, and then use a model where volatility changes from day to day.
+
+### 7.1 Simulating from the normal model
+
+We draw the daily returns of the four assets together from a multivariate normal distribution, using their average returns $\bar r$ and the covariance matrix $\Sigma$ of Section 6.1. Each simulated day is a possible next day: not a copy of a real day, but a new one with the same variances and covariances as the data.
+
+**How the draws are made.** A computer can easily draw independent standard normal numbers. The task is to turn them into four returns with covariance matrix $\Sigma$. Write the covariance matrix as
+
+$$
+\Sigma = A A^\top
+$$
+
+for a $4 \times 4$ matrix $A$. This is always possible because the covariance matrix is positive semi-definite. Draw a vector $z$ of four independent standard normal numbers, and set
+
+$$
+r = \bar r + A z
+$$
+
+The entries of $z$ are independent with variance 1, so their covariance matrix is the identity $I$, and
+
+$$
+\mathrm{Cov}(r) = A \, \mathrm{Cov}(z) \, A^\top = A \, I \, A^\top = \Sigma
+$$
+
+The simulated returns therefore have exactly the covariance matrix of the data.
+
+**From returns to VaR.** Each simulated day $k$ gives a loss
+
+$$
+L^{(k)} = -V \, w^\top r^{(k)}
+$$
+
+With $K$ simulated days, the VaR is the 99% quantile of the simulated losses, and the ES is the average of those above it, as in Section 5.1. With $K = 100{,}000$ draws:
+
+| | Monte Carlo | Exact normal (Section 6.3) |
+|---|---|---|
+| 99% VaR | \$12,537 | \$12,437 |
+| 99% ES | \$14,393 | \$14,296 |
+
+The simulation reproduces the exact values to within about \$100, which is the size of error expected from 100,000 draws (Section 7.2). This checks that the method works.
+
+### 7.2 Simulation error
+
+A simulation is an estimate: another set of random draws gives a slightly different VaR. To see how much, the simulation is repeated 20 times for each number of draws $K$, and the spread of the 20 VaRs is measured.
+
+| Draws $K$ | Average VaR | Spread over 20 runs |
+|---|---|---|
+| 1,000 | \$12,522 | \$679 |
+| 10,000 | \$12,387 | \$174 |
+| 100,000 | \$12,432 | \$79 |
+
+The average stays close to the formula's \$12,437 for every $K$, while the spread shrinks as $K$ grows: ten times more draws make it about three times smaller, since the error falls like $1/\sqrt{K}$. With 100,000 draws the simulation error is small next to the differences between the methods, which are thousands of dollars.
+
+### 7.3 A model where volatility changes: GARCH
+
+Section 3.3 showed that large moves come in groups. The models so far give every day the same volatility. A GARCH(1,1) model with Student-t shocks (Engle, 1982; Bollerslev, 1986 and 1987) lets the volatility change from day to day, depending on what happened recently.
+
+**The model.** The portfolio's daily return, in percent, is its average plus a shock $\varepsilon_t$:
+
+$$
+r_t = \mu + \varepsilon_t, \qquad \varepsilon_t = \sigma_t \, \eta_t
+$$
+
+$\mu$ is one number, the same for every day. The shock $\varepsilon_t$ is the day's volatility $\sigma_t$ times a standardised shock $\eta_t$, drawn independently each day from a Student-t with $\nu$ degrees of freedom, scaled to have variance 1:
+
+$$
+\eta_t = \sqrt{\frac{\nu - 2}{\nu}} \; T_t, \qquad T_t \sim t_\nu
+$$
+
+The volatility is updated each day from the day before:
+
+$$
+\sigma_t^2 = \omega + a \, \varepsilon_{t-1}^2 + b \, \sigma_{t-1}^2
+$$
+
+A large shock yesterday raises today's volatility through $a$, and $b$ carries it forward, which makes it fade slowly. At the end of each day, the update already gives the next day's volatility.
+
+**What the model implies.** In calm times the variance returns to a long-run level
+
+$$
+\bar\sigma^2 = \frac{\omega}{1 - a - b}
+$$
+
+which requires $a + b < 1$. After a shock, the expected variance moves back towards this level, with the gap shrinking by the factor $a + b$ each day:
+
+$$
+E_t[\sigma_{t+h}^2] - \bar\sigma^2 = (a + b)^{h-1} \left( \sigma_{t+1}^2 - \bar\sigma^2 \right)
+$$
+
+where $E_t$ is the average given everything known at the end of day $t$. The gap halves after
+
+$$
+h_{1/2} = \frac{\ln 0.5}{\ln (a + b)}
+$$
+
+days. The closer $a + b$ is to 1, the longer a burst of volatility lasts.
+
+**Fitting by maximum likelihood.** The parameters $\mu$, $\omega$, $a$, $b$ and $\nu$ are chosen to make the observed returns as probable as possible, as in Section 6.4. The difference is that each day now has its own volatility.
+
+*Step 1: the volatilities.* For a given set of parameters, the volatility of every day is computed from the returns, one day at a time:
+
+$$
+\sigma_t^2 = \omega + a \, (r_{t-1} - \mu)^2 + b \, \sigma_{t-1}^2
+$$
+
+The first day, $t = 1$, needs the shock and variance of the day before the data starts, $\varepsilon_0^2$ and $\sigma_0^2$. Both are set to a starting variance $s^2$: a weighted average of the squared shocks of the first 75 days, with weights falling by a factor 0.94 a day so that the earliest days count most,
+
+$$
+s^2 = \frac{\sum_{j=1}^{75} 0.94^{\,j-1} \, (r_j - \mu)^2}{\sum_{j=1}^{75} 0.94^{\,j-1}}
+$$
+
+which gives
+
+$$
+\sigma_1^2 = \omega + a \, s^2 + b \, s^2 = \omega + (a + b) \, s^2
+$$
+
+From the second day on, the update uses only the data. The effect of the starting value fades like any shock, by the factor $a + b$ each day, and has disappeared long before the end of the data.
+
+*Step 2: the density of each day.* Given the past, the z-score $(r_t - \mu)/\sigma_t$ is a draw of the standardised shock $\eta_t$. The scaled t distribution has density
+
+$$
+g_\nu(x) = \sqrt{\frac{\nu}{\nu - 2}} \; f_\nu \left( x \sqrt{\frac{\nu}{\nu - 2}} \right)
+$$
+
+where $f_\nu$ is the standard t density of Section 6.4. As there, the density of the return is the density of its z-score divided by the scale:
+
+$$
+\frac{1}{\sigma_t} \, g_\nu \left( \frac{r_t - \mu}{\sigma_t} \right)
+$$
+
+*Step 3: the log-likelihood.* The returns are not independent, since each volatility depends on the days before, but the standardised shocks $\eta_t$ are. The density of all $N$ returns is therefore the product of the daily densities, each taken given the days before it. Taking the logarithm:
+
+$$
+\ell(\mu, \omega, a, b, \nu) = \sum_{t=1}^{N} \left[ \ln g_\nu \left( \frac{r_t - \mu}{\sigma_t} \right) - \ln \sigma_t \right]
+$$
+
+The two terms pull in opposite directions. The first rewards volatilities large enough for each day's move to look ordinary; the second penalises volatilities larger than needed. The best parameters balance the two: high volatility on turbulent days, low on calm ones.
+
+*Step 4: the maximum.* There is no formula for the maximum, so it is found numerically. Starting from a first guess, the parameters are changed step by step in the direction that raises $\ell$, with all the volatilities recomputed each time, until no change improves it. The search keeps $\omega > 0$, $a \ge 0$, $b \ge 0$ and $a + b < 1$. The `arch` library does this in one call.
+
+**Results.**
+
+| Parameter | Value |
+|---|---|
+| $\mu$ | 0.048% |
+| $\omega$ | 0.004 |
+| $a$ | 0.070 |
+| $b$ | 0.918 |
+| $a + b$ | 0.988 |
+| $\nu$ | 6.6 |
+
+*How long a shock lasts.* With $a + b = 0.988$, the gap to the long-run level shrinks by 1.2% a day and halves after
+
+$$
+h_{1/2} = \frac{\ln 0.5}{\ln 0.988} \approx 57
+$$
+
+trading days, roughly three months. This matches the turbulent periods of Section 3.3, which last for weeks or months. For the VaR, it means that after a crash the risk estimate comes down gradually, instead of all at once as in historical simulation.
+
+*The normal level.* The long-run volatility is
+
+$$
+\bar\sigma = \sqrt{\frac{0.004}{0.012}} \approx 0.58\% \text{ a day}
+$$
+
+about \$5,800, close to the standard deviation of \$5,486 in Section 3.2: the model's average level of risk agrees with the data. On a day at this volatility, the return is
+
+$$
+r = \mu + \bar\sigma \, \eta
+$$
+
+a Student-t with $\nu$ degrees of freedom, centred at $\mu$ with standard deviation $\bar\sigma$. This is where the risk settles when markets are quiet; Section 7.4 gives its VaR. It describes a single day at that volatility, not all days pooled together, which mix calm and turbulent periods and have fatter tails.
+
+*The tails.* The degrees of freedom rise from 4.0 in Section 6 to 6.6. A larger $\nu$ means thinner tails, closer to the normal. Once volatility is allowed to change, the standardised shocks are less extreme, because part of the fat tails came from mixing calm and turbulent days.
+
+*Over time.* The daily volatility $\sigma_t$ follows the rolling 21-day standard deviation of Section 3.3 closely. It stays slightly higher in calm periods, peaks at about \$20,000 in March 2020, and at the end of the data is rising sharply, to about \$11,000, nearly twice its long-run level $\bar\sigma$.
+
+The parameters are fitted on all days, so the volatility series above describes the past rather than testing prediction. The fair test is in Section 8, where the model is refitted each day using only the days before.
+
+### 7.4 VaR and ES for the next day
+
+Let $T$ be the last day in the data, 30 November 2026. The update gives the volatility of the next trading day from that day's shock and volatility:
+
+$$
+\sigma_{T+1}^2 = \omega + a \, \varepsilon_T^2 + b \, \sigma_T^2
+$$
+
+The volatility $\sigma_{T+1}$ is known from the data up to day $T$; only the standardised shock is random. The next day's return is simulated $K = 100{,}000$ times, each draw using the same $\sigma_{T+1}$ and a new standardised shock $\eta_{T+1}$ from the fitted Student-t:
+
+$$
+r_{T+1} = \mu + \sigma_{T+1} \, \eta_{T+1}
+$$
+
+The VaR and ES are read off the simulated losses, as in Section 7.1.
+
+| | 99% VaR | 99% ES |
+|---|---|---|
+| Historical (all days) | \$14,390 | \$19,983 |
+| Normal | \$12,437 | \$14,296 |
+| Student-t | \$14,158 | \$19,909 |
+| GARCH (next day) | \$23,851 | \$30,469 |
+
+The volatility for the next day is 0.97%, or \$9,657, against \$5,486 for an average day over the whole history. The GARCH VaR is therefore \$23,851, about two-thirds higher than the historical \$14,390, and the ES is \$30,469. The difference does not come from a different shape of the tails, but from the current level of risk: markets have been turbulent in the weeks before the end of the data, and GARCH carries this into the next day.
+
+**A calm day for comparison.** For one day ahead the VaR also has a formula. The loss is
+
+$$
+L = -V r = V \left( -\mu - \sigma \eta \right)
+$$
+
+It exceeds a level $x$ with probability
+
+$$
+P(L > x) = P \left( -\eta > \frac{x/V + \mu}{\sigma} \right) = 1 - \alpha
+$$
+
+Since the scaled t is symmetric, $-\eta$ has the same distribution as $\eta$, and $(x/V + \mu)/\sigma$ is the point $q$ that $\eta$ exceeds with probability $1 - \alpha$. Since $\eta = \sqrt{(\nu-2)/\nu} \; T$,
+
+$$
+P(\eta > q) = P \left( T > q \sqrt{\frac{\nu}{\nu - 2}} \right) = 1 - \alpha \quad \Longrightarrow \quad q = \sqrt{\frac{\nu - 2}{\nu}} \; t_{\nu,\alpha}
+$$
+
+Solving for $x$ gives:
+
+$$
+\mathrm{VaR} = V \left( -\mu + \sigma \, q \right), \qquad q = \sqrt{\frac{\nu - 2}{\nu}} \; t_{\nu,\alpha}
+$$
+
+where $q$ is the 99% point of the scaled t. With $\sigma = \sigma_{T+1} = 0.97\%$, the GARCH volatility for the next day, the formula gives
+
+$$
+\mathrm{VaR} = V \left( -\mu + \sigma_{T+1} \, q \right) \approx \$24{,}109
+$$
+
+the same as the simulation's \$23,851 up to simulation error. With the long-run volatility $\sigma = \bar\sigma$ of Section 7.3, it gives the VaR of a calm day:
+
+$$
+\mathrm{VaR}_{\text{calm}} = V \left( -\mu + \bar\sigma \, q \right) = \$14{,}180
+$$
+
+close to the historical \$14,390 and the Student-t \$14,158. The extra \$9,700 in the next-day VaR therefore comes entirely from the turbulence at the end of the data.
+
+The other methods give the VaR of an average day over the whole history. GARCH gives it for the next day, given how turbulent the market is at the end of the data. Section 8 tests how each method does day by day.
+
+---
 
 ## 8. Backtesting
 
@@ -475,3 +757,7 @@ All three are fitted to the same 4,252 days they are compared on, so this only s
 ## 11. Limitations
 
 ## 12. References
+
+- Engle, R. F. (1982). Autoregressive conditional heteroscedasticity with estimates of the variance of United Kingdom inflation. *Econometrica*, 50(4), 987–1007.
+- Bollerslev, T. (1986). Generalized autoregressive conditional heteroskedasticity. *Journal of Econometrics*, 31(3), 307–327.
+- Bollerslev, T. (1987). A conditionally heteroskedastic time series model for speculative prices and rates of return. *Review of Economics and Statistics*, 69(3), 542–547.
