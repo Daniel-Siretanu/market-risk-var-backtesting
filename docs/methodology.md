@@ -23,7 +23,7 @@ This project estimates both numbers for a multi-asset portfolio in three ways: f
 | [3_historical](../notebooks/3_historical.ipynb) | VaR and ES from history | 4, 5 |
 | [4_parametric](../notebooks/4_parametric.ipynb) | VaR and ES from a formula | 6 |
 | [5_monte_carlo](../notebooks/5_monte_carlo.ipynb) | VaR and ES from simulation, and a model where volatility changes | 7 |
-| 6_backtest | tests each method on past data | 8 |
+| [6_backtest](../notebooks/6_backtest.ipynb) | tests each method on past data | 8 |
 | 7_stress | losses in past crises | 9 |
 | 8_weights | compares different portfolio mixes | 10 |
 
@@ -749,6 +749,97 @@ The other methods give the VaR of an average day over the whole history. GARCH g
 ---
 
 ## 8. Backtesting
+
+Section 8 is done in [6_backtest](../notebooks/6_backtest.ipynb).
+
+Sections 5 to 7 give VaR estimates, but they do not say whether the estimates are right. Backtesting checks this on past data: each day, the VaR is computed from the days before only, and then compared with the loss that followed.
+
+### 8.1 Breaches
+
+On each day $t$, the VaR forecast $\mathrm{VaR}_t$ uses only the losses up to day $t-1$. A breach occurs when the loss of day $t$ exceeds it:
+
+$$
+I_t = \begin{cases} 1 & \text{if } L_t > \mathrm{VaR}_t \\ 0 & \text{otherwise} \end{cases}
+$$
+
+If the VaR is correct, then by the definition in Section 4, on every day
+
+$$
+P(I_t = 1) = 1 - \alpha = 1\%
+$$
+
+whatever happened before. A good VaR therefore has two properties: breaches happen on about 1% of days, and they are spread out in time rather than grouped together. A VaR that is breached too often understates the risk. A VaR whose breaches come in groups reacts too slowly when the market becomes turbulent.
+
+### 8.2 The four forecasts
+
+Each method is run in the same way, with a window of $n = 500$ days, as in Section 5.2. The first forecast is on 28 December 2011, which leaves $N = 3{,}752$ days, up to 30 November 2026.
+
+**Historical.** The rolling 99% quantile of the previous 500 losses, from Section 5.2 and [3_historical](../notebooks/3_historical.ipynb).
+
+**Normal.** The formula of Section 6.2, with the mean and standard deviation of the previous 500 losses:
+
+$$
+\mathrm{VaR}_t = \hat\mu_t + z_\alpha \, \hat\sigma_t
+$$
+
+**Student-t.** Each day, the t of Section 6.4 is fitted by maximum likelihood to the previous 500 losses, which gives new $m_t$, $s_t$ and $\nu_t$:
+
+$$
+\mathrm{VaR}_t = m_t + s_t \, t_{\nu_t, \alpha}
+$$
+
+The fitted $\nu_t$ changes over time, with a median of 5.7 and a range from 2.5 to 19.0.
+
+**GARCH.** The model of Section 7.3 is fitted to the previous 500 returns. Fitting it every day is slow, so the parameters are refitted every 20 trading days, about once a month. Between refits the parameters are held fixed, but the volatility is still updated every day with the latest shock:
+
+$$
+\sigma_t^2 = \omega + a \, \varepsilon_{t-1}^2 + b \, \sigma_{t-1}^2
+$$
+
+The VaR is the formula of Section 7.4 with this volatility:
+
+$$
+\mathrm{VaR}_t = \frac{V}{100} \left( -\mu + \sigma_t \, q \right), \qquad q = \sqrt{\frac{\nu - 2}{\nu}} \; t_{\nu,\alpha}
+$$
+
+where the division by 100 is needed because the returns are in percent. The monthly refit is an approximation. The parameters change little within a month, while the volatility, which drives the VaR, is still updated daily.
+
+### 8.3 How many breaches to expect
+
+If the VaR is correct and the breaches are independent, each $I_t$ is a Bernoulli variable with $p = 1 - \alpha$:
+
+$$
+E[I_t] = p, \qquad \mathrm{Var}(I_t) = E[I_t^2] - E[I_t]^2 = p - p^2 = p(1 - p)
+$$
+
+since $I_t^2 = I_t$. The number of breaches $X = \sum_t I_t$ is a sum of $N$ independent Bernoulli variables, so it follows a binomial distribution, with
+
+$$
+E[X] = N p, \qquad \mathrm{Var}(X) = N p (1 - p)
+$$
+
+With $N = 3{,}752$ and $p = 1\%$:
+
+$$
+E[X] = 37.5, \qquad \sqrt{\mathrm{Var}(X)} = \sqrt{3{,}752 \times 0.01 \times 0.99} \approx 6.1
+$$
+
+A correct VaR is breached about 37.5 times, or about 2.5 times a year, and counts within roughly 6 of this are normal. Section 8.5 turns this into a formal test.
+
+### 8.4 Results
+
+| | Historical | Normal | Student-t | GARCH |
+|---|---|---|---|---|
+| Breaches (expected 37.5) | 39 | 65 | 48 | 64 |
+| Breach rate | 1.04% | 1.73% | 1.28% | 1.71% |
+| Distance from 37.5, in standard deviations | 0.2 | 4.5 | 1.7 | 4.3 |
+| Average 99% VaR | \$13,506 | \$11,937 | \$13,202 | \$12,332 |
+
+The historical VaR is breached almost exactly as often as it should be. The Student-t is close, with about ten breaches too many. The normal is breached 65 times, more than four standard deviations above 37.5: its thin tails give a VaR that is too low, as in Section 6.3.
+
+All four methods have too many breaches in 2020. The losses of March 2020 came after two calm years, so every forecast was low when the crash began.
+
+The GARCH VaR is breached 64 times, as often as the normal. This is unexpected, since GARCH was built to react to turbulence. The breaches per year show the reason: GARCH also has breaches in calm years such as 2014, 2021 and 2024. As Section 7.3 showed, its volatility returns to the long-run level with a half-life of about two months. After a turbulent period the GARCH VaR falls quickly, and a sudden loss in a calm period then exceeds it. Its average VaR, \$12,332, is lower than the historical \$13,506. A symmetric t for the standardised shock may also put too little weight in the far tail at 99%; this is discussed in Section 11.
 
 ## 9. Stress tests
 
