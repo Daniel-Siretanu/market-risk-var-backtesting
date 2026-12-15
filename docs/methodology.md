@@ -841,6 +841,160 @@ All four methods have too many breaches in 2020. The losses of March 2020 came a
 
 The GARCH VaR is breached 64 times, as often as the normal. This is unexpected, since GARCH was built to react to turbulence. The breaches per year show the reason: GARCH also has breaches in calm years such as 2014, 2021 and 2024. As Section 7.3 showed, its volatility returns to the long-run level with a half-life of about two months. After a turbulent period the GARCH VaR falls quickly, and a sudden loss in a calm period then exceeds it. Its average VaR, \$12,332, is lower than the historical \$13,506. A symmetric t for the standardised shock may also put too little weight in the far tail at 99%; this is discussed in Section 11.
 
+### 8.5 Kupiec test
+
+Section 8.3 showed that even a correct VaR is not breached exactly 37.5 times. The Kupiec proportion-of-failures test (Kupiec, 1995) decides whether the observed number of breaches is too far from 37.5 to be explained by chance.
+
+**The likelihood.** If the breaches are independent with probability $p$, the probability of a given sequence $I_1, \dots, I_N$ with $x$ breaches is
+
+$$
+\mathcal{L}(p) = p^{x} (1 - p)^{N - x}
+$$
+
+and its logarithm is
+
+$$
+\ln \mathcal{L}(p) = x \ln p + (N - x) \ln (1 - p)
+$$
+
+**The best-fitting rate.** Setting the derivative to zero,
+
+$$
+\frac{d \ln \mathcal{L}}{dp} = \frac{x}{p} - \frac{N - x}{1 - p} = 0
+$$
+
+gives the maximum likelihood estimate
+
+$$
+\hat p = \frac{x}{N}
+$$
+
+the observed breach rate.
+
+**The test.** The null hypothesis is that the VaR is correct, $p = 1 - \alpha = 1\%$. The test compares the likelihood under this rate with the largest likelihood possible, at $\hat p$:
+
+$$
+\mathrm{LR}_{\text{POF}} = -2 \ln \frac{\mathcal{L}(p)}{\mathcal{L}(\hat p)} = 2 \left[ x \ln \frac{\hat p}{p} + (N - x) \ln \frac{1 - \hat p}{1 - p} \right]
+$$
+
+Since $\hat p$ maximises the likelihood, $\mathcal{L}(\hat p) \geq \mathcal{L}(p)$ and $\mathrm{LR}_{\text{POF}} \geq 0$. It is zero when $x = Np$ exactly, and grows as $x$ moves away from $Np$ in either direction. A VaR is therefore rejected for too many breaches, and also for too few, which would mean it overstates the risk.
+
+By Wilks' theorem, if the null hypothesis holds and $N$ is large, $\mathrm{LR}_{\text{POF}}$ follows approximately a $\chi^2$ distribution with 1 degree of freedom, one for the single restriction $p = 1\%$. The p-value is
+
+$$
+\text{p-value} = P \left( \chi^2_1 > \mathrm{LR}_{\text{POF}} \right)
+$$
+
+and the VaR fails at the 5% level when it is below 0.05, which is the same as
+
+$$
+\mathrm{LR}_{\text{POF}} > 3.84 = 1.96^2
+$$
+
+**Results.** With $N = 3{,}752$:
+
+| | Breaches | Rate | $\mathrm{LR}_{\text{POF}}$ | p-value | Result |
+|---|---|---|---|---|---|
+| Historical | 39 | 1.04% | 0.06 | 0.81 | pass |
+| Normal | 65 | 1.73% | 16.68 | below 0.001 | fail |
+| Student-t | 48 | 1.28% | 2.72 | 0.10 | pass |
+| GARCH | 64 | 1.71% | 15.58 | below 0.001 | fail |
+
+The historical VaR passes easily. The Student-t passes, but only just. The normal and GARCH VaR fail: 65 and 64 breaches are too many to be explained by chance, so both understate the risk.
+
+The Kupiec test only counts breaches. It does not look at when they happen, so a VaR with the right number of breaches, all in one crisis, would still pass. Section 8.6 tests this.
+
+### 8.6 Christoffersen test
+
+The Kupiec test only counts breaches. A VaR that reacts too slowly to turbulence can have the right number of breaches overall, but bunch them together in a crisis. The Christoffersen test (Christoffersen, 1998) checks whether breaches are independent: if the VaR is correct, a breach today should be no more likely after a breach yesterday than after a normal day.
+
+**Counting transitions.** Each pair of consecutive days is classified by what happened on them. Let $n_{ij}$ be the number of days in state $j$ that followed a day in state $i$, where 1 is a breach and 0 is not:
+
+| | Next day: no breach | Next day: breach |
+|---|---|---|
+| **Today: no breach** | $n_{00}$ | $n_{01}$ |
+| **Today: breach** | $n_{10}$ | $n_{11}$ |
+
+**The likelihood.** Allow the breach probability to depend on the day before: $p_{01}$ after a normal day and $p_{11}$ after a breach. Each day contributes one factor, its probability given the day before, and the likelihood of the whole sequence is
+
+$$
+\mathcal{L}(p_{01}, p_{11}) = (1 - p_{01})^{n_{00}} \, p_{01}^{n_{01}} \, (1 - p_{11})^{n_{10}} \, p_{11}^{n_{11}}
+$$
+
+The logarithm splits into two parts, one for the days after a normal day and one for the days after a breach:
+
+$$
+\ln \mathcal{L} = \left[ n_{00} \ln (1 - p_{01}) + n_{01} \ln p_{01} \right] + \left[ n_{10} \ln (1 - p_{11}) + n_{11} \ln p_{11} \right]
+$$
+
+Each part has the same form as the Kupiec log-likelihood of Section 8.5, so each is maximised in the same way:
+
+$$
+\hat p_{01} = \frac{n_{01}}{n_{00} + n_{01}}, \qquad \hat p_{11} = \frac{n_{11}}{n_{10} + n_{11}}
+$$
+
+the observed breach rates after a normal day and after a breach. Christoffersen (1998) writes these as $\pi_{01}$ and $\pi_{11}$; here $p$ is kept, as in Section 8.5.
+
+**The test.** The null hypothesis is that the breaches are independent, $p_{01} = p_{11} = p$. The likelihood then becomes that of Section 8.5, maximised at the overall breach rate:
+
+$$
+\mathcal{L}(p) = (1 - p)^{n_{00} + n_{10}} \, p^{n_{01} + n_{11}}, \qquad \hat p = \frac{n_{01} + n_{11}}{n_{00} + n_{01} + n_{10} + n_{11}}
+$$
+
+The test compares the two:
+
+$$
+\mathrm{LR}_{\text{ind}} = -2 \ln \frac{\mathcal{L}(\hat p)}{\mathcal{L}(\hat p_{01}, \hat p_{11})}
+$$
+
+The general model has two parameters and the null hypothesis fixes one restriction, $p_{01} = p_{11}$, so by Wilks' theorem $\mathrm{LR}_{\text{ind}}$ follows approximately a $\chi^2$ distribution with 1 degree of freedom. As in Section 8.5, the VaR fails at the 5% level when $\mathrm{LR}_{\text{ind}} > 3.84$.
+
+**Expected count.** A pair of consecutive days counts towards $n_{11}$ only if both are breaches, so
+
+$$
+n_{11} = \sum_{t=2}^{N} I_{t-1} \, I_t
+$$
+
+If the breaches are independent, the expected value of each product is the product of the expected values, $p^2$, and
+
+$$
+E[n_{11}] = (N - 1) \, p^2 \approx N \left( \frac{x}{N} \right)^2 = \frac{x^2}{N}
+$$
+
+using the observed rate $\hat p = x/N$. Equivalently, each of the $x$ days after a breach is itself a breach with probability $x/N$.
+
+**Conditional coverage.** A correct VaR must have both the right number of breaches and independent breaches. Adding the two statistics tests both at once:
+
+$$
+\mathrm{LR}_{\text{cc}} = \mathrm{LR}_{\text{POF}} + \mathrm{LR}_{\text{ind}}
+$$
+
+which follows approximately a $\chi^2$ distribution with 2 degrees of freedom, one for each restriction. The VaR fails at the 5% level when $\mathrm{LR}_{\text{cc}} > 5.99$.
+
+**Results.**
+
+| | Breach after breach $n_{11}$ | Expected $x^2/N$ | $\hat p_{01}$ | $\hat p_{11}$ | $\mathrm{LR}_{\text{ind}}$ | $\mathrm{LR}_{\text{cc}}$ |
+|---|---|---|---|---|---|---|
+| Historical | 5 | 0.4 | 0.92% | 12.8% | 17.08 | 17.14 |
+| Normal | 6 | 1.1 | 1.60% | 9.2% | 11.10 | 27.78 |
+| Student-t | 5 | 0.6 | 1.16% | 10.4% | 13.04 | 15.76 |
+| GARCH | 7 | 1.1 | 1.55% | 10.9% | 15.35 | 30.93 |
+
+All four methods fail both tests, with p-values at or below 0.001. After a normal day, the chance of a breach is close to the 1% it should be. After a breach it rises to between 9% and 13%, about ten times higher. Each method has between 5 and 7 breaches following a breach, where independence would give about one or fewer.
+
+The historical VaR, which passed the Kupiec test, shows the strongest clustering: the right number of breaches, at the wrong times. GARCH clusters less: a breach is about 7 times more likely after a breach than after a normal day ($\hat p_{11} / \hat p_{01} = 10.9\% / 1.55\%$), against 14 times for historical ($12.8\% / 0.92\%$), but it still fails.
+
+**Why they fail.** Section 3.3 showed that volatility clusters: turbulent days come in groups. A breach usually means volatility has just risen, and it is likely to stay high the next day. A correct VaR would rise with it quick enough.
+
+| | Number of breaches (Kupiec) | Timing of breaches (Christoffersen) |
+|---|---|---|
+| Historical | pass | fail |
+| Normal | fail | fail |
+| Student-t | pass | fail |
+| GARCH | fail | fail |
+
+The counts of breaches after a breach are small, between 5 and 7, so the $\chi^2$ approximation is rough. The gap from the expected count is large enough that the conclusion holds.
+
 ## 9. Stress tests
 
 ## 10. Choosing the weights
@@ -849,6 +1003,12 @@ The GARCH VaR is breached 64 times, as often as the normal. This is unexpected, 
 
 ## 12. References
 
-- Engle, R. F. (1982). Autoregressive conditional heteroscedasticity with estimates of the variance of United Kingdom inflation. *Econometrica*, 50(4), 987–1007.
-- Bollerslev, T. (1986). Generalized autoregressive conditional heteroskedasticity. *Journal of Econometrics*, 31(3), 307–327.
-- Bollerslev, T. (1987). A conditionally heteroskedastic time series model for speculative prices and rates of return. *Review of Economics and Statistics*, 69(3), 542–547.
+- Basel Committee on Banking Supervision (1996). *Supervisory framework for the use of "backtesting" in conjunction with the internal models approach to market risk capital requirements*. Bank for International Settlements. https://www.bis.org/publ/bcbs22.htm
+- Basel Committee on Banking Supervision (2019). *Minimum capital requirements for market risk*. Bank for International Settlements. https://www.bis.org/bcbs/publ/d457.htm
+- Bollerslev, T. (1986). Generalized autoregressive conditional heteroskedasticity. *Journal of Econometrics*, 31(3), 307–327. https://doi.org/10.1016/0304-4076(86)90063-1
+- Bollerslev, T. (1987). A conditionally heteroskedastic time series model for speculative prices and rates of return. *Review of Economics and Statistics*, 69(3), 542–547. https://doi.org/10.2307/1925546
+- Christoffersen, P. F. (1998). Evaluating interval forecasts. *International Economic Review*, 39(4), 841–862. https://doi.org/10.2307/2527341
+- Engle, R. F. (1982). Autoregressive conditional heteroscedasticity with estimates of the variance of United Kingdom inflation. *Econometrica*, 50(4), 987–1007. https://doi.org/10.2307/1912773
+- J.P. Morgan/Reuters (1996). *RiskMetrics — Technical Document*, 4th edition. New York: Morgan Guaranty Trust Company.
+- Kupiec, P. H. (1995). Techniques for verifying the accuracy of risk measurement models. *Journal of Derivatives*, 3(2), 73–84. https://doi.org/10.3905/jod.1995.407942
+- Wilks, S. S. (1938). The large-sample distribution of the likelihood ratio for testing composite hypotheses. *Annals of Mathematical Statistics*, 9(1), 60–62. https://doi.org/10.1214/aoms/1177732360
